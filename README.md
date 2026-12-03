@@ -2,6 +2,8 @@
 
 Final project for CEE 420 (Urban AI), Princeton, Fall 2026. Team: Alex Clarke, Remzi Abaci, Vedant Badoni.
 
+**Website: [divenire05.github.io/cee420-final](https://divenire05.github.io/cee420-final/)**. It has the results, interactive charts and a forecast explorer.
+
 Dillon Pulse estimates how busy each area of Princeton's Dillon Gym is, using thermal sensors instead of cameras. Thermal images show warm shapes, not faces, so no one can be identified. This repository holds the two machine-learning models behind it, the code that builds them, the data they were trained on and the results.
 
 | | Model 1: thermal people counter | Model 2: busyness forecaster |
@@ -75,6 +77,12 @@ uv run python src/make_synthetic.py
 uv run python src/train_forecaster.py
 ```
 
+To rebuild the poster figures, the posters and the website data (needs the steps above first):
+
+```bash
+uv run python poster/make_figures.py && uv run python poster/make_poster_v2.py && uv run python src/build_site_data.py
+```
+
 `train_counter.py` builds the labeled datasets, runs the leave-one-area-out test and saves Model 1. `make_synthetic.py` generates the simulated history. `train_forecaster.py` tests Model 2 on the held-out semester and saves it.
 
 ## Repository layout
@@ -92,6 +100,12 @@ src/
   forecaster.py         Model 2: features, models, Forecaster class
   train_forecaster.py   Model 2 evaluation and final training
   predict_busyness.py   ask Model 2 for a forecast or the best time to go
+  build_site_data.py    forecasts and images for the website (writes docs/)
+poster/
+  make_figures.py       poster figures (300 dpi PNGs) -> poster/figures/
+  make_poster.py        sample poster v1 (40 x 30 in PowerPoint)
+  make_poster_v2.py     poster v2: centered header, three columns (COMPACT=1 for a small Google Slides copy)
+docs/                   the website, served by GitHub Pages (index.html, forecast.json, images)
 data/
   area_config.csv       the six areas: zone, 9 PM headcount, capacity, machines
   raw/thermal/          the six thermal clips (402x536, 25 fps, 5-18 s each)

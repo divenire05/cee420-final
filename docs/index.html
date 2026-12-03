@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dillon Pulse</title>
+<meta name="description" content="Results of our CEE 420 Urban AI project at Princeton: a thermal people counter and a busyness forecaster for Dillon Gym, built without recording anyone's face.">
+<meta property="og:title" content="Dillon Pulse: counting gym crowds with heat, not cameras">
+<meta property="og:description" content="Results of our CEE 420 Urban AI project at Princeton: a thermal people counter and a busyness forecaster for Dillon Gym, built without recording anyone's face.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://divenire05.github.io/cee420-final/">
+<meta property="og:image" content="https://divenire05.github.io/cee420-final/img/thermal_counted.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* page reset (the claude.ai viewer used to supply this) */
+:root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap">
+<style>
+/* Layout: a dark thermal header like the poster, then one reading column (68ch) that widens to 1120px for figures, charts and the explorer. */
+:root {
+  --bg: #f3f4f6; --surface: #ffffff; --ink: #16181d; --ink-2: #565d6a; --line: #dde1e7; --band: #eceef2;
+  --accent: #e77500; --accent-ink: #a65300; --mark-gray: #9aa1ad;
+  --hero-bg: #14161a; --on-hero: #ffffff; --on-hero-2: #b9bfc9;
+  --quiet: #0aac23; --moderate: #fbb315; --busy: #f18a59; --packed: #dc3c3d; --chip-ink: #16181d;
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-body: Inter, "Helvetica Neue", Arial, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101216; --surface: #181b21; --ink: #edeff3; --ink-2: #a3aab6; --line: #2b3039; --band: #20242c;
+    --accent: #f28a2e; --accent-ink: #f5a04d; --mark-gray: #6e7686;
+    --hero-bg: #0b0c0f; --on-hero: #ffffff; --on-hero-2: #a9b0bc; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101216; --surface: #181b21; --ink: #edeff3; --ink-2: #a3aab6; --line: #2b3039; --band: #20242c;
+  --accent: #f28a2e; --accent-ink: #f5a04d; --mark-gray: #6e7686;
+  --hero-bg: #0b0c0f; --on-hero: #ffffff; --on-hero-2: #a9b0bc; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.6; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.15; margin: 0; }
+h2 { font-size: clamp(1.7rem, 3.2vw, 2.3rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0; }
+a { color: var(--accent-ink); }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.num { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.prose { max-width: 68ch; display: grid; gap: 14px; }
+.muted { color: var(--ink-2); }
+.eyebrow { font-family: var(--font-data); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
+
+/* hero */
+.hero { position: relative; background: var(--hero-bg); color: var(--on-hero); overflow: hidden; }
+.hero img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; opacity: 0.32; filter: blur(6px) saturate(1.1); transform: scale(1.06); }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, var(--hero-bg) 100%); }
+.hero .wrap { position: relative; z-index: 1; padding-block: 56px 40px; text-align: center; display: grid; gap: 10px; justify-items: center; }
+.hero .eyebrow { color: var(--on-hero-2); }
+.hero h1 { font-size: clamp(3rem, 9vw, 5.6rem); color: var(--accent); letter-spacing: -0.01em; }
+.hero .tagline { font-family: var(--font-display); font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 600; }
+.hero .team { font-size: 1.05rem; }
+.hero .lede { max-width: 62ch; color: var(--on-hero-2); margin-top: 6px; }
+.hero nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+.hero nav a { color: var(--on-hero); text-decoration: none; border: 1px solid rgba(255,255,255,0.28); border-radius: 999px; padding: 6px 14px; font-size: 0.92rem; }
+.hero nav a:hover { border-color: var(--accent); }
+
+main { display: grid; gap: 72px; padding-block: 48px 72px; }
+section { display: grid; gap: 22px; scroll-margin-top: 16px; }
+.section-head { display: grid; gap: 8px; }
+
+/* key numbers */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.stat { background: var(--surface); border-radius: var(--radius); padding: 20px 20px 18px; display: grid; gap: 6px; align-content: start; }
+.stat .big { font-family: var(--font-data); font-size: 2.6rem; line-height: 1; color: var(--accent); }
+.stat .vs { font-size: 0.9rem; color: var(--ink-2); }
+
+/* pipeline */
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: step; }
+.step { display: grid; gap: 8px; align-content: start; }
+.step figure { margin: 0; border-radius: 10px; overflow: hidden; background: var(--hero-bg); aspect-ratio: 1608 / 978; max-width: 100%; }
+.step figure img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.step h3 { font-size: 1.05rem; font-family: var(--font-body); font-weight: 600; }
+.step h3::before { counter-increment: step; content: counter(step) ". "; color: var(--accent-ink); }
+.mini-app { background: var(--surface); border-radius: 10px; aspect-ratio: 1608 / 978; max-width: 100%; padding: 12px 14px; display: grid; align-content: center; gap: 6px; font-size: 0.85rem; }
+.mini-app div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* cards, two-up layouts */
+.card { background: var(--surface); border-radius: var(--radius); padding: 22px; display: grid; gap: 14px; min-width: 0; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.two > * { min-width: 0; }
+figure.photo { margin: 0; display: grid; gap: 8px; }
+figure.photo img { width: 100%; border-radius: 10px; display: block; }
+figcaption { font-size: 0.88rem; color: var(--ink-2); }
+ul.points, ol.points { margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+ol.points li::marker { color: var(--accent-ink); font-family: var(--font-data); }
+ul.points li::marker { color: var(--accent); }
+
+/* tables */
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--ink-2); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+td.n, th.n { text-align: right; font-family: var(--font-data); font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.ours td { font-weight: 600; }
+tr.ours td:first-child { color: var(--accent-ink); }
+
+/* charts */
+.chart { position: relative; width: 100%; min-width: 0; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: var(--font-body); font-size: 12px; fill: var(--ink-2); }
+.chart .axis line, .chart .axis path { stroke: var(--line); }
+.chart .grid { stroke: var(--line); stroke-dasharray: 2 4; }
+.chart .bar { fill: var(--mark-gray); }
+.chart .bar.ours { fill: var(--accent); }
+.chart .val { fill: var(--ink); font-family: var(--font-data); font-size: 12px; }
+.chart .line-accent { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .line-gray { fill: none; stroke: var(--mark-gray); stroke-width: 2; stroke-dasharray: 6 5; }
+.chart .dot { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.chart .band { fill: var(--accent); opacity: 0.16; }
+.chart .shade { fill: var(--band); }
+.chart .cap { stroke: var(--ink-2); stroke-width: 1.2; stroke-dasharray: 4 4; }
+.chart .marker { stroke: var(--ink); stroke-width: 1.5; }
+.chart .cross { stroke: var(--ink-2); stroke-width: 1; }
+.chart .hit { fill: transparent; cursor: crosshair; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 0.82rem; line-height: 1.35; padding: 7px 9px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); z-index: 3; }
+.tip[hidden] { display: none !important; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.88rem; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { display: inline-block; width: 20px; height: 0; border-top: 3px solid var(--accent); }
+.sw.gray { border-top: 3px dashed var(--mark-gray); }
+.sw.dot { width: 10px; height: 10px; border: 0; border-radius: 50%; background: var(--ink); }
+.sw.band { height: 10px; border: 0; background: var(--accent); opacity: 0.25; }
+details { font-size: 0.92rem; }
+summary { cursor: pointer; color: var(--accent-ink); }
+
+/* level chips */
+.chip { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 0.8rem; font-weight: 600; color: var(--chip-ink); white-space: nowrap; }
+.chip.quiet { background: var(--quiet); } .chip.moderate { background: var(--moderate); }
+.chip.busy { background: var(--busy); } .chip.packed { background: var(--packed); }
+
+/* explorer */
+.explorer { background: var(--surface); border-radius: var(--radius); padding: 22px; display: grid; gap: 18px; }
+.controls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; align-items: center; }
+.controls label { font-weight: 600; font-size: 0.92rem; }
+select, input[type="range"] { font: inherit; }
+select { background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; max-width: 100%; }
+.area-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.area-pick button { font: inherit; font-size: 0.9rem; border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.area-pick button[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: #16181d; font-weight: 600; }
+.time-row { display: flex; align-items: center; gap: 12px; }
+.time-row input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.time-row output { font-family: var(--font-data); min-width: 6.5em; text-align: right; }
+.ex-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.ex-body > * { min-width: 0; }
+.now-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.now-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.now-list li.sel .name { color: var(--accent-ink); font-weight: 600; }
+.now-list .detail { grid-column: 1 / -1; font-size: 0.84rem; color: var(--ink-2); font-family: var(--font-data); }
+.best { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; font-size: 0.93rem; }
+.note { font-size: 0.86rem; color: var(--ink-2); }
+
+.takeaways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+footer { border-top: 1px solid var(--line); padding-block: 28px 40px; font-size: 0.9rem; color: var(--ink-2); }
+footer .wrap { display: grid; gap: 8px; }
+
+@media (max-width: 880px) {
+  .stats, .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two, .ex-body, .takeaways { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .stats, .steps { grid-template-columns: minmax(0, 1fr); }
+  .controls { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img src="img/thermal_raw.jpg" alt="">
+  <div class="wrap">
+    <p class="eyebrow">CEE 420 Urban AI · Princeton University · Fall 2026</p>
+    <h1>Dillon Pulse</h1>
+    <p class="tagline">Counting gym crowds with heat, not cameras</p>
+    <p class="team">Alex Clarke · Remzi Abaci · Vedant Badoni</p>
+    <p class="lede">We built two small machine-learning models. One counts people in thermal images of Dillon Gym. The other forecasts how busy each area will be, so you can pick a quiet time before you walk over. No faces are ever recorded.</p>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a><a href="#counter">Model 1</a><a href="#forecaster">Model 2</a>
+      <a href="#explorer">Try the forecast</a><a href="#takeaways">Takeaways</a><a href="#data">Data &amp; code</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section aria-labelledby="key-h">
+    <div class="section-head"><p class="eyebrow">Results at a glance</p><h2 id="key-h">Key numbers</h2></div>
+    <div class="stats">
+      <div class="stat"><span class="big">1.2</span><span>people of average error per frame, counting in rooms the model never saw</span><span class="vs">1.9 when counting warm shapes without learning</span></div>
+      <div class="stat"><span class="big">81%</span><span>of frames correctly called busy or not busy</span><span class="vs">47% without learning</span></div>
+      <div class="stat"><span class="big">1.8</span><span>people of average error forecasting each area per half hour</span><span class="vs">2.3 for a weekly average</span></div>
+      <div class="stat"><span class="big">1.0</span><span>people of forecast error over Thanksgiving recess</span><span class="vs">2.2 for a weekly average</span></div>
+    </div>
+  </section>
+
+  <section id="how" aria-labelledby="how-h">
+    <div class="section-head"><p class="eyebrow">Pipeline</p><h2 id="how-h">How it works</h2></div>
+    <div class="steps">
+      <div class="step"><figure><img src="img/thermal_raw.jpg" alt="Thermal image of the dumbbell area: people are warm yellow and orange shapes on a cool purple background."></figure>
+        <h3>Thermal frame</h3><p class="muted">A thermal camera sees heat. People show up as warm shapes, with no faces.</p></div>
+      <div class="step"><figure><img src="img/thermal_shapes.jpg" alt="The same frame reduced to white warm shapes on a dark background."></figure>
+        <h3>Find warm shapes</h3><p class="muted">Pixels warmer than their surroundings are grouped into shapes.</p></div>
+      <div class="step"><figure><img src="img/thermal_counted.jpg" alt="The thermal frame with boxes around warm shapes, each tagged with how many people the model thinks it holds."></figure>
+        <h3>Count people per shape</h3><p class="muted">An XGBoost model decides how many people each shape holds, then adds them up.</p></div>
+      <div class="step"><div class="mini-app" aria-label="Example forecast card">
+          <strong>Thursday, 5 PM</strong>
+          <div><span>Squat racks</span><span class="chip packed">Packed</span></div>
+          <div><span>Pavilion</span><span class="chip busy">Busy</span></div>
+          <div><span>Bikes</span><span class="chip moderate">Moderate</span></div></div>
+        <h3>Forecast busyness</h3><p class="muted">Counts over time train a second model that predicts how busy each area will be.</p></div>
+    </div>
+  </section>
+
+  <section id="counter" aria-labelledby="counter-h">
+    <div class="section-head"><p class="eyebrow">Model 1</p><h2 id="counter-h">The people counter</h2></div>
+    <div class="two">
+      <div class="prose">
+        <p><strong>Input:</strong> one frame from a thermal camera. <strong>Output:</strong> how many people are in view, whether the area is busy (4 or more people), and how many people each warm shape holds.</p>
+        <p>Each warm shape is described by 19 numbers: its size, width and height, how stretched or compact it is, how hot it is on average and at its hottest, and how much warmer it is than its surroundings. A small XGBoost model (150 trees, each two levels deep) learns from those numbers whether a shape is nobody (a bike screen or a ceiling light), one person, or a group standing together.</p>
+        <p><strong>Training data:</strong> we labeled 47 frames from five areas, about one per second of video. They contain 591 warm shapes: 434 with nobody in them, 147 with one person, 9 with two and 1 with three. The Wellness Pavilion clip is left out because people near its far windows are 10 to 20 pixel specks that look like warm machine parts.</p>
+      </div>
+      <figure class="photo"><img src="img/thermal_counted.jpg" alt="Thermal image of the dumbbell area with orange tags giving the people per shape: 1.3, 1.0, 1.0, 0.8, 0.5, 0.4 and 0.4.">
+        <figcaption>Counted by a model trained without this area: <span class="num">6.8</span> people against a hand count of <span class="num">7</span>. Tags show people per warm shape; many small shapes add the rest.</figcaption></figure>
+    </div>
+    <div class="card">
+      <h3>How accurate is it on rooms it has never seen?</h3>
+      <p class="muted">We trained on four areas and tested on the fifth, then rotated, so every number below comes from an area the model never saw. Frames from one clip are near copies, so a random split would flatter the model.</p>
+      <div class="chart" id="chart-counter" role="img" aria-label="Average error per frame by method: counting warm shapes 1.87, warm area 2.15, XGBoost on the whole frame 1.44, XGBoost per shape 1.21."></div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Method</th><th class="n">Avg error (people)</th><th class="n">Within 1 person</th><th class="n">Busy / not busy right</th></tr></thead>
+        <tbody>
+          <tr><td>Count warm shapes (no learning)</td><td class="n">1.87</td><td class="n">55%</td><td class="n">47%</td></tr>
+          <tr><td>People proportional to warm area</td><td class="n">2.15</td><td class="n">32%</td><td class="n">36%</td></tr>
+          <tr><td>XGBoost on whole-frame features</td><td class="n">1.44</td><td class="n">62%</td><td class="n">62%</td></tr>
+          <tr><td>SVM busy / not busy on whole-frame features</td><td class="n">n/a</td><td class="n">n/a</td><td class="n">36%</td></tr>
+          <tr class="ours"><td>XGBoost per shape (our model)</td><td class="n">1.21</td><td class="n">62%</td><td class="n">81%</td></tr>
+        </tbody></table></div>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h3>Error by area</h3>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Area</th><th class="n">People (hand count)</th><th class="n">Predicted</th><th class="n">Our error</th><th class="n">No-learning error</th></tr></thead>
+          <tbody>
+            <tr><td>Bikes</td><td class="n">4.44</td><td class="n">5.90</td><td class="n">1.48</td><td class="n">1.67</td></tr>
+            <tr><td>Dumbbells</td><td class="n">6.22</td><td class="n">5.28</td><td class="n">0.98</td><td class="n">3.44</td></tr>
+            <tr><td>Rowers</td><td class="n">2.00</td><td class="n">0.84</td><td class="n">1.16</td><td class="n">0.38</td></tr>
+            <tr><td>Squat racks</td><td class="n">3.00</td><td class="n">4.31</td><td class="n">1.57</td><td class="n">2.43</td></tr>
+            <tr><td>Turf</td><td class="n">2.57</td><td class="n">2.32</td><td class="n">0.53</td><td class="n">0.71</td></tr>
+          </tbody></table></div>
+        <p class="note">Averages over each area's labeled frames, each predicted by a model trained on the other four areas.</p>
+      </div>
+      <div class="card">
+        <h3>Where it goes wrong</h3>
+        <ul class="points">
+          <li>Two people standing together merge into one warm shape and get counted as one. At the rowers this made the no-learning count better than ours.</li>
+          <li>One body that splits into arm, torso and leg shapes gets counted more than once, as at the squat racks.</li>
+          <li>Bike screens are warm rectangles and score about 0.7 of a person each.</li>
+          <li>The tree depth and feature set were chosen with this same test, so expect error on a truly new room to be a little above 1.2.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="forecaster" aria-labelledby="fc-h">
+    <div class="section-head"><p class="eyebrow">Model 2</p><h2 id="fc-h">The busyness forecaster</h2></div>
+    <div class="two">
+      <div class="prose">
+        <p><strong>Input:</strong> an area, a date and a time. From those the model uses the hour, day of week, academic-calendar phase (term, midterms, breaks, Thanksgiving, reading period, finals, winter break, summer), week of term, and the weather.</p>
+        <p><strong>Output, for each of six areas:</strong> expected people, an 80% range, percent of the area's comfortable capacity, a level from quiet to packed, and machines in use for the bikes and rowers.</p>
+        <p>Two XGBoost models do the work: one predicts the expected count (Poisson objective, 600 trees) and one predicts the 10th and 90th percentiles for the range. A single model covers all six areas, so effects like breaks and rain are learned from all of them together.</p>
+      </div>
+      <div class="card">
+        <h3>Where the training data came from</h3>
+        <p class="muted">We observed Dillon on one evening, so the forecaster learns from a simulated history from September 2025 to December 2026, built in half-hour steps:</p>
+        <ol class="points">
+          <li><strong>Arrivals</strong> follow the Daily Princetonian's graph of Campus Rec swipe data: a rise around 8:30 AM, quiet from 10 AM to 2 PM, a peak right after classes, then a slow decline.</li>
+          <li><strong>Calendar:</strong> breaks, Thanksgiving, reading period and finals scale each day; the start of term is busiest.</li>
+          <li><strong>Weather:</strong> rain adds visitors; warm dry days take some away.</li>
+          <li><strong>People inside:</strong> each arrival stays about an hour (median 65 minutes).</li>
+          <li><strong>Areas:</strong> cardio is busier in the morning, free weights in the evening.</li>
+          <li><strong>Calibration:</strong> each area matches our headcount at 9 PM on Tuesday, December 1.</li>
+        </ol>
+        <p class="note">Check: an early-fall weekday has about 1,260 simulated swipes, against the 1,275 the Prince reported.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Does it handle breaks?</h3>
+      <p class="muted">Trained on September 2025 to August 2026, tested on September 1 to December 1, 2026: a semester the model never saw. A weekly average keeps predicting normal crowds over Thanksgiving; the forecast drops with them.</p>
+      <div class="legend" aria-hidden="true"><span><i class="sw"></i>Our forecast</span><span><i class="sw gray"></i>Weekly average</span><span><i class="sw dot"></i>Simulated actual</span></div>
+      <div class="chart" id="chart-tg" role="img" aria-label="Average people across the six areas each day from November 16 to December 1. The forecast follows the drop to about 10 people during Thanksgiving recess; the weekly average stays above 20."></div>
+      <details><summary>Show the numbers</summary><div class="table-scroll"><table id="tg-table"><thead><tr><th>Day</th><th class="n">Simulated actual</th><th class="n">Our forecast</th><th class="n">Weekly average</th></tr></thead><tbody></tbody></table></div></details>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h3>Test results</h3>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Method</th><th class="n">Avg error (people)</th><th class="n">Level right</th><th class="n">Best-time regret</th></tr></thead>
+          <tbody>
+            <tr><td>Same time last week</td><td class="n">2.92</td><td class="n">52%</td><td class="n">1.76</td></tr>
+            <tr><td>Typical week (average by weekday and time)</td><td class="n">2.29</td><td class="n">57%</td><td class="n">1.02</td></tr>
+            <tr class="ours"><td>XGBoost forecaster (our model)</td><td class="n">1.80</td><td class="n">64%</td><td class="n">1.04</td></tr>
+            <tr><td>Best possible on this data</td><td class="n">1.61</td><td class="n">66%</td><td class="n">0.95</td></tr>
+          </tbody></table></div>
+        <p class="note">Error is per area per half hour. Best-time regret is the extra people you'd meet at the half hour a method calls quietest, compared with the actually quietest one. The 80% range contained the actual count 88% of the time.</p>
+      </div>
+      <div class="card">
+        <h3>Error by calendar phase</h3>
+        <div class="table-scroll"><table>
+          <thead><tr><th>Phase</th><th class="n">Avg people</th><th class="n">Our error</th><th class="n">Weekly-average error</th></tr></thead>
+          <tbody>
+            <tr><td>Thanksgiving</td><td class="n">1.6</td><td class="n">1.0</td><td class="n">2.2</td></tr>
+            <tr><td>Fall break</td><td class="n">2.4</td><td class="n">1.2</td><td class="n">2.0</td></tr>
+            <tr><td>Midterms</td><td class="n">5.1</td><td class="n">1.8</td><td class="n">1.9</td></tr>
+            <tr><td>Normal term weeks</td><td class="n">6.0</td><td class="n">2.0</td><td class="n">2.5</td></tr>
+            <tr><td>Move-in week</td><td class="n">3.9</td><td class="n">1.6</td><td class="n">1.5</td></tr>
+          </tbody></table></div>
+        <p class="note">The gain comes mostly from breaks and holidays. In move-in week the weekly average did slightly better.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="explorer" aria-labelledby="ex-h">
+    <div class="section-head"><p class="eyebrow">Interactive</p><h2 id="ex-h">Try the forecast</h2>
+      <p class="muted prose">Pick a day, an area and a time. These are the forecaster's real predictions for December 3 to 23, 2026, which run through reading period, finals and the start of winter break. Weather is the seasonal average with no rain.</p></div>
+    <div class="explorer">
+      <div class="controls">
+        <label for="ex-day">Day</label><select id="ex-day"></select>
+        <span id="ex-area-label" style="font-weight:600;font-size:0.92rem">Area</span><div class="area-pick" id="ex-area" role="radiogroup" aria-labelledby="ex-area-label"></div>
+        <label for="ex-time">Time</label><div class="time-row"><input type="range" id="ex-time" min="0" max="1" step="1" value="0"><output id="ex-time-out" for="ex-time"></output></div>
+      </div>
+      <div class="ex-body">
+        <div>
+          <div class="legend" aria-hidden="true"><span><i class="sw"></i>Expected people</span><span><i class="sw band"></i>80% range</span><span><i class="sw gray"></i>Comfortable capacity</span></div>
+          <div class="chart" id="chart-ex" role="img" aria-label="Forecast people through the selected day for the selected area."></div>
+          <p class="note" id="ex-loading">Loading forecasts…</p>
+        </div>
+        <div>
+          <h3 id="ex-now-title">At 5:00 PM</h3>
+          <ul class="now-list" id="ex-now"></ul>
+          <h3 style="margin-top:18px">Quietest times for <span id="ex-area-name">Squat racks</span></h3>
+          <ol class="best" id="ex-best"></ol>
+          <p class="note" style="margin-top:10px">Levels: quiet under 30% of comfortable capacity, moderate 30 to 60%, busy 60 to 90%, packed above.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="takeaways" aria-labelledby="tk-h">
+    <div class="section-head"><p class="eyebrow">What it means</p><h2 id="tk-h">Takeaways</h2></div>
+    <div class="takeaways">
+      <div class="card"><h3>What we learned</h3><ul class="points">
+        <li><strong>Judge each warm shape, not the whole room.</strong> A model that looked at the whole frame learned what each room looks like and was right only 36% of the time in new rooms.</li>
+        <li><strong>Sensor placement matters most.</strong> In the Wellness Pavilion, far-away people were specks and ceiling lights were hotter than anyone.</li>
+        <li><strong>Calendars matter.</strong> The forecast beats a weekly average mostly around breaks.</li></ul></div>
+      <div class="card"><h3>Limitations</h3><ul class="points">
+        <li>One evening of real data. The forecaster learned from simulated data, so it shows the method, not Dillon's real accuracy.</li>
+        <li>Our clips were handheld side views. Ceiling sensors would see people from above and need new labels.</li>
+        <li>The counter counts people in the sensor's view, not the whole room. Labels in crowded frames could be off by about one person.</li></ul></div>
+      <div class="card"><h3>Next steps</h3><ul class="points">
+        <li>Mount ceiling sensors in all three zones for two weeks and label a sample of their frames.</li>
+        <li>Retrain the forecaster on those real counts, or on Campus Rec swipe logs if they can be shared.</li>
+        <li>Pilot the same kit at a town facility, such as the Community Park Pool, to give residents and staff hourly use data.</li></ul></div>
+    </div>
+  </section>
+
+  <section id="data" aria-labelledby="data-h">
+    <div class="section-head"><p class="eyebrow">Sources</p><h2 id="data-h">Data &amp; code</h2></div>
+    <div class="card">
+      <h3>What we collected on Tuesday, December 1, 2026, around 9 PM</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Area</th><th>Zone</th><th class="n">People in area</th><th class="n">Labeled frames</th><th class="n">People in view</th><th class="n">Comfortable capacity</th></tr></thead>
+        <tbody>
+          <tr><td>Bikes</td><td>Fitness Center</td><td class="n">3</td><td class="n">9</td><td class="n">4–5</td><td class="n">10</td></tr>
+          <tr><td>Rowers</td><td>Stephens Annex</td><td class="n">2</td><td class="n">8</td><td class="n">2</td><td class="n">4</td></tr>
+          <tr><td>Turf</td><td>Stephens Annex</td><td class="n">5</td><td class="n">7</td><td class="n">2–3</td><td class="n">12</td></tr>
+          <tr><td>Pavilion machines</td><td>Wellness Pavilion</td><td class="n">12</td><td class="n">0</td><td class="n">n/a</td><td class="n">30</td></tr>
+          <tr><td>Squat racks</td><td>Fitness Center</td><td class="n">9</td><td class="n">14</td><td class="n">2–4</td><td class="n">12</td></tr>
+          <tr><td>Dumbbells</td><td>Fitness Center</td><td class="n">15</td><td class="n">9</td><td class="n">7</td><td class="n">20</td></tr>
+        </tbody></table></div>
+      <p class="note">1,393 thermal frames in six handheld clips (402 × 536 pixels, 25 frames per second). People in view differ from people in the area because the thermal camera has a narrower view. Capacities are our estimates.</p>
+    </div>
+    <div class="two">
+      <div class="card"><h3>Code, data and models</h3>
+        <p>Everything needed to rebuild both models, plus the thermal clips, labels, simulated data and results, is on GitHub.</p>
+        <p><a href="https://github.com/divenire05/cee420-final" target="_blank" rel="noopener">github.com/divenire05/cee420-final</a></p>
+        <p class="note">Python with XGBoost, scikit-learn and OpenCV. Each model trains in under 30 seconds on a laptop.</p></div>
+      <div class="card"><h3>Sources</h3><ul class="points">
+        <li>Daily Princetonian, <a href="https://dailyprincetonian.com/article/2023/04/princeton-dillon-gym-peak-hours-busy-times-schedules" target="_blank" rel="noopener">Dillon Gym peak hours</a> (April 2023): swipe pattern, visitors per day, opening hours.</li>
+        <li>Daily Princetonian, <a href="https://www.dailyprincetonian.com/article/2025/09/princeton-news-adpol-2the-202627-academic-year-feature-changes-due-to-later-labor-day" target="_blank" rel="noopener">2026-27 academic calendar changes</a> (September 2025).</li></ul></div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <p>Dillon Pulse · Alex Clarke, Remzi Abaci and Vedant Badoni · CEE 420 Urban AI, taught by Prof. Jürgen Hackl, Princeton University, Fall 2026.</p>
+  <p>AI note: code, labels and this page were drafted with Claude, an AI coding assistant.</p>
+</div></footer>
+
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+  const fmtHour = h => {
+    const hh = Math.floor(h) % 24, mm = Math.round((h % 1) * 60);
+    const ap = hh < 12 ? "AM" : "PM", h12 = hh % 12 === 0 ? 12 : hh % 12;
+    return `${h12}:${String(mm).padStart(2, "0")} ${ap}`;
+  };
+  const tipFor = chart => {
+    let t = chart.querySelector(".tip");
+    if (!t) { t = document.createElement("div"); t.className = "tip"; t.hidden = true; chart.appendChild(t); }
+    return t;
+  };
+  const watch = (node, draw) => {
+    let last = 0;
+    const ro = new ResizeObserver(() => { const w = Math.round(node.clientWidth); if (w && w !== last) { last = w; draw(w); } });
+    ro.observe(node);
+  };
+
+  /* ---------- Model 1 bar chart ---------- */
+  const COUNTER = [
+    { label: "Count warm shapes (no learning)", mae: 1.87, w1: "55%", busy: "47%" },
+    { label: "People proportional to warm area", mae: 2.15, w1: "32%", busy: "36%" },
+    { label: "XGBoost on whole-frame features", mae: 1.44, w1: "62%", busy: "62%" },
+    { label: "XGBoost per shape (our model)", mae: 1.21, w1: "62%", busy: "81%", ours: true },
+  ];
+  const cNode = document.getElementById("chart-counter");
+  watch(cNode, W => {
+    cNode.querySelector("svg")?.remove();
+    const narrow = W < 560, left = narrow ? 0 : 250, rowH = narrow ? 52 : 40, top = 4, right = 48;
+    const H = top + COUNTER.length * rowH + 30;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    cNode.prepend(svg);
+    const x = v => left + (W - left - right) * v / 2.4;
+    [0, 1, 2].forEach(v => {
+      el("line", { class: "grid", x1: x(v), x2: x(v), y1: top, y2: H - 26 }, svg);
+      el("text", { x: x(v), y: H - 8, "text-anchor": "middle" }, svg).textContent = v;
+    });
+    const tip = tipFor(cNode);
+    COUNTER.forEach((d, i) => {
+      const y0 = top + i * rowH;
+      const barY = narrow ? y0 + 22 : y0 + 9, barH = narrow ? 16 : 20;
+      const lab = el("text", { x: narrow ? 0 : left - 10, y: narrow ? y0 + 14 : barY + 14, "text-anchor": narrow ? "start" : "end" }, svg);
+      lab.textContent = d.label;
+      if (d.ours) lab.setAttribute("style", "fill: var(--ink); font-weight: 600");
+      const r = el("rect", { class: "bar" + (d.ours ? " ours" : ""), x: x(0), y: barY, width: Math.max(0, x(d.mae) - x(0)), height: barH, rx: 4 }, svg);
+      el("text", { class: "val", x: x(d.mae) + 6, y: barY + barH / 2 + 4 }, svg).textContent = d.mae.toFixed(2);
+      const hit = el("rect", { class: "hit", x: 0, y: y0, width: W, height: rowH }, svg);
+      hit.addEventListener("pointermove", ev => {
+        tip.hidden = false;
+        tip.innerHTML = `<strong>${d.label}</strong><br>Average error ${d.mae.toFixed(2)} people<br>Within 1 person ${d.w1} · busy right ${d.busy}`;
+        tip.style.left = Math.min(Math.max(x(d.mae), 140), W - 140) + "px"; tip.style.top = barY + "px";
+      });
+      hit.addEventListener("pointerleave", () => { tip.hidden = true; });
+    });
+    el("text", { x: x(0), y: H - 8 + 0, "text-anchor": "start", dx: 18 }, svg);
+  });
+
+  /* ---------- generic line chart ---------- */
+  function lineChart(node, cfg) {
+    node.querySelector("svg")?.remove();
+    const W = Math.round(node.clientWidth), H = cfg.height || (W < 560 ? 240 : 300);
+    const m = { l: 40, r: 14, t: 12, b: 28 };
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    node.prepend(svg);
+    const x = v => m.l + (W - m.l - m.r) * (v - cfg.x0) / (cfg.x1 - cfg.x0);
+    const y = v => H - m.b - (H - m.t - m.b) * v / cfg.yMax;
+    (cfg.shades || []).forEach(s => {
+      el("rect", { class: "shade", x: x(s.from), y: m.t, width: x(s.to) - x(s.from), height: H - m.t - m.b }, svg);
+      if (s.label) el("text", { x: (x(s.from) + x(s.to)) / 2, y: m.t + 14, "text-anchor": "middle" }, svg).textContent = s.label;
+    });
+    cfg.yTicks.forEach(v => {
+      el("line", { class: "grid", x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }, svg);
+      el("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, svg).textContent = v;
+    });
+    cfg.xTicks.forEach(([v, lab]) => {
+      el("text", { x: x(v), y: H - 8, "text-anchor": "middle" }, svg).textContent = lab;
+    });
+    const path = pts => pts.map((p, i) => (i && !pts[i - 1].gapAfter ? "L" : "M") + x(p.x).toFixed(1) + "," + y(p.y).toFixed(1)).join("");
+    (cfg.bands || []).forEach(b => {
+      const top = b.pts.map(p => `${x(p.x).toFixed(1)},${y(p.hi).toFixed(1)}`);
+      const bot = b.pts.slice().reverse().map(p => `${x(p.x).toFixed(1)},${y(p.lo).toFixed(1)}`);
+      el("polygon", { class: "band", points: top.concat(bot).join(" ") }, svg);
+    });
+    (cfg.hlines || []).forEach(h => {
+      el("line", { class: "cap", x1: m.l, x2: W - m.r, y1: y(h.v), y2: y(h.v) }, svg);
+      if (h.label) el("text", { x: W - m.r, y: y(h.v) - 6, "text-anchor": "end" }, svg).textContent = h.label;
+    });
+    cfg.series.forEach(s => {
+      if (s.kind === "dots") s.pts.forEach(p => el("circle", { class: "dot", cx: x(p.x), cy: y(p.y), r: 4.5 }, svg));
+      else el("path", { class: s.cls, d: path(s.pts) }, svg);
+    });
+    let marker = null;
+    if (cfg.marker != null) marker = el("line", { class: "marker", x1: x(cfg.marker), x2: x(cfg.marker), y1: m.t, y2: H - m.b }, svg);
+    const cross = el("line", { class: "cross", y1: m.t, y2: H - m.b, x1: -10, x2: -10 }, svg);
+    const tip = tipFor(node);
+    const hit = el("rect", { class: "hit", x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b }, svg);
+    const nearest = px => {
+      const v = cfg.x0 + (px - m.l) / (W - m.l - m.r) * (cfg.x1 - cfg.x0);
+      let best = null;
+      cfg.hoverXs.forEach(xv => { if (best === null || Math.abs(xv - v) < Math.abs(best - v)) best = xv; });
+      return best;
+    };
+    const svgX = ev => { const r = svg.getBoundingClientRect(); return (ev.clientX - r.left) * W / r.width; };
+    hit.addEventListener("pointermove", ev => {
+      const xv = nearest(svgX(ev));
+      cross.setAttribute("x1", x(xv)); cross.setAttribute("x2", x(xv));
+      tip.hidden = false; tip.innerHTML = cfg.tip(xv);
+      tip.style.left = Math.min(Math.max(x(xv), 90), W - 90) + "px"; tip.style.top = m.t + 10 + "px";
+    });
+    hit.addEventListener("pointerleave", () => { tip.hidden = true; cross.setAttribute("x1", -10); cross.setAttribute("x2", -10); });
+    if (cfg.onPick) hit.addEventListener("click", ev => cfg.onPick(nearest(svgX(ev))));
+    return { svg, marker };
+  }
+
+  /* ---------- Thanksgiving chart ---------- */
+  const TG = [["11-16",34.0,38.06,27.92],["11-17",39.64,37.08,27.78],["11-18",36.28,33.49,25.22],["11-19",29.86,32.83,24.71],["11-20",39.06,30.31,20.04],["11-21",34.0,32.79,21.13],["11-22",31.97,35.95,22.44],["11-23",37.22,39.91,27.92],["11-24",39.44,37.46,27.78],["11-25",9.97,10.6,25.22],["11-27",9.38,9.6,20.04],["11-28",8.04,9.99,21.13],["11-29",11.78,11.08,22.44],["11-30",33.69,39.47,27.92],["12-01",35.69,39.25,27.78]];
+  const MONTHS = { "11": "Nov", "12": "Dec" };
+  const dayIdx = md => { const [mo, d] = md.split("-").map(Number); return mo === 11 ? d - 16 : 15 + d - 1; };
+  const tgLabel = md => { const [mo, d] = md.split("-"); return `${MONTHS[mo]} ${Number(d)}`; };
+  const tgPts = TG.map(r => ({ x: dayIdx(r[0]), md: r[0], actual: r[1], pred: r[2], typ: r[3] }));
+  tgPts.forEach((p, i) => { if (tgPts[i + 1] && tgPts[i + 1].x - p.x > 1) p.gapAfter = true; });
+  const tbody = document.querySelector("#tg-table tbody");
+  TG.forEach(r => { const tr = document.createElement("tr"); tr.innerHTML = `<td>${tgLabel(r[0])}</td><td class="n">${r[1].toFixed(1)}</td><td class="n">${r[2].toFixed(1)}</td><td class="n">${r[3].toFixed(1)}</td>`; tbody.appendChild(tr); });
+  const tgNode = document.getElementById("chart-tg");
+  watch(tgNode, () => lineChart(tgNode, {
+    x0: -0.4, x1: 15.4, yMax: 45, yTicks: [0, 20, 40],
+    xTicks: [[0, "Nov 16"], [7, "Nov 23"], [14, "Nov 30"]],
+    shades: [{ from: 8.5, to: 13.5, label: "Thanksgiving recess" }],
+    series: [
+      { cls: "line-gray", pts: tgPts.map(p => ({ x: p.x, y: p.typ, gapAfter: p.gapAfter })) },
+      { cls: "line-accent", pts: tgPts.map(p => ({ x: p.x, y: p.pred, gapAfter: p.gapAfter })) },
+      { kind: "dots", pts: tgPts.map(p => ({ x: p.x, y: p.actual })) },
+    ],
+    hoverXs: tgPts.map(p => p.x),
+    tip: xv => { const p = tgPts.find(q => q.x === xv); return `<strong>${tgLabel(p.md)}</strong><br>Simulated actual ${p.actual.toFixed(1)}<br>Our forecast ${p.pred.toFixed(1)}<br>Weekly average ${p.typ.toFixed(1)}`; },
+  }));
+
+  /* ---------- explorer ---------- */
+  const NAMES = { bikes: "Bikes", rowers: "Rowers", turf: "Turf", pavilion: "Pavilion machines", squat_racks: "Squat racks", dumbbells: "Dumbbells" };
+  const PHASES = { term: "classes", reading_period: "reading period", finals: "finals", winter_break: "winter break" };
+  const LEVELS = [[0.3, "quiet"], [0.6, "moderate"], [0.9, "busy"], [Infinity, "packed"]];
+  const levelOf = (e, cap) => LEVELS.find(([cut]) => e / cap < cut)[1];
+  const cap1 = s => s[0].toUpperCase() + s.slice(1);
+  const state = { day: "2026-12-03", area: "squat_racks", slot: 0 };
+  let DATA = null;
+  const daySel = document.getElementById("ex-day"), areaBox = document.getElementById("ex-area");
+  const timeIn = document.getElementById("ex-time"), timeOut = document.getElementById("ex-time-out");
+  const exNode = document.getElementById("chart-ex");
+
+  function slots() { return DATA.days[state.day].areas[state.area]; }
+  function render() {
+    const rows = slots(), cap = DATA.areas[state.area].capacity;
+    const s = Math.min(state.slot, rows.length - 1);
+    const hour = rows[s][0];
+    timeOut.textContent = fmtHour(hour);
+    document.getElementById("ex-now-title").textContent = `At ${fmtHour(hour)}`;
+    document.getElementById("ex-area-name").textContent = NAMES[state.area];
+    const yMax = Math.max(cap * 1.15, ...rows.map(r => r[3])) * 1.08;
+    const step = yMax > 30 ? 10 : yMax > 12 ? 5 : 2;
+    const yTicks = []; for (let v = 0; v <= yMax; v += step) yTicks.push(v);
+    const first = rows[0][0], last = rows[rows.length - 1][0];
+    const ticks = [6, 9, 12, 15, 18, 21].filter(h => h >= first && h <= last).map(h => [h, h === 12 ? "noon" : fmtHour(h).replace(":00", "")]);
+    lineChart(exNode, {
+      x0: first - 0.25, x1: last + 0.25, yMax, yTicks, xTicks: ticks,
+      bands: [{ pts: rows.map(r => ({ x: r[0], lo: r[2], hi: r[3] })) }],
+      hlines: [{ v: cap, label: `Comfortable capacity (${cap})` }],
+      series: [{ cls: "line-accent", pts: rows.map(r => ({ x: r[0], y: r[1] })) }],
+      marker: hour, hoverXs: rows.map(r => r[0]),
+      tip: xv => { const r = rows.find(q => q[0] === xv); return `<strong>${fmtHour(xv)}</strong><br>About ${r[1].toFixed(1)} people (${Math.round(r[2])}–${Math.round(r[3])})<br>${cap1(levelOf(r[1], cap))}`; },
+      onPick: xv => { state.slot = rows.findIndex(q => q[0] === xv); timeIn.value = state.slot; render(); },
+    });
+    const list = document.getElementById("ex-now");
+    list.innerHTML = "";
+    Object.keys(DATA.areas).forEach(a => {
+      const r = DATA.days[state.day].areas[a][s], meta = DATA.areas[a], lv = levelOf(r[1], meta.capacity);
+      const li = document.createElement("li");
+      if (a === state.area) li.className = "sel";
+      const machines = (a === "bikes" || a === "rowers") && meta.machines ? ` · ${Math.min(Math.round(r[1]), meta.machines)} of ${meta.machines} machines` : "";
+      li.innerHTML = `<span class="name">${NAMES[a]}</span><span class="chip ${lv}">${cap1(lv)}</span><span class="detail">about ${Math.round(r[1])} people (${Math.round(r[2])}–${Math.round(r[3])}) · ${Math.round(100 * r[1] / meta.capacity)}% of capacity${machines}</span>`;
+      list.appendChild(li);
+    });
+    const best = rows.filter(r => r[0] >= 7 && r[0] <= 22).slice().sort((p, q) => p[1] - q[1]).slice(0, 3);
+    document.getElementById("ex-best").innerHTML = best.map(r => `<li><span class="num">${fmtHour(r[0])}</span>: about ${Math.round(r[1])} ${Math.round(r[1]) === 1 ? "person" : "people"}, ${levelOf(r[1], cap)}</li>`).join("");
+  }
+  function setDay(d) {
+    const prevHour = DATA ? (slots()[Math.min(state.slot, slots().length - 1)] || [17])[0] : 17;
+    state.day = d;
+    const rows = slots();
+    let idx = rows.findIndex(r => r[0] === prevHour);
+    if (idx < 0) idx = rows.findIndex(r => r[0] === 17);
+    if (idx < 0) idx = Math.floor(rows.length / 2);
+    state.slot = idx;
+    timeIn.max = rows.length - 1; timeIn.value = idx;
+  }
+  fetch("forecast.json").then(r => r.json()).then(data => {
+    DATA = data;
+    Object.entries(DATA.days).forEach(([d, v]) => {
+      const dt = new Date(d + "T12:00:00");
+      const o = document.createElement("option");
+      o.value = d;
+      o.textContent = `${dt.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })} (${PHASES[v.phase] || v.phase})`;
+      daySel.appendChild(o);
+    });
+    Object.keys(DATA.areas).forEach(a => {
+      const b = document.createElement("button");
+      b.type = "button"; b.setAttribute("role", "radio"); b.dataset.area = a; b.textContent = NAMES[a];
+      b.setAttribute("aria-checked", String(a === state.area));
+      b.addEventListener("click", () => {
+        state.area = a;
+        areaBox.querySelectorAll("button").forEach(x => x.setAttribute("aria-checked", String(x.dataset.area === a)));
+        render();
+      });
+      areaBox.appendChild(b);
+    });
+    daySel.value = state.day;
+    setDay(state.day);
+    document.getElementById("ex-loading").remove();
+    daySel.addEventListener("change", () => { setDay(daySel.value); render(); });
+    timeIn.addEventListener("input", () => { state.slot = Number(timeIn.value); render(); });
+    watch(exNode, () => render());
+  }).catch(() => {
+    document.getElementById("ex-loading").textContent = "The forecast data didn't load. Reload the page to try again.";
+  });
+})();
+</script>
+</body>
+</html>

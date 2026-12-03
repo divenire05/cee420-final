@@ -9,3 +9,10 @@ __pycache__/
 # The original phone photos show identifiable students and stay out of this public repo.
 # The code does not need them; their headcounts are recorded in data/area_config.csv.
 data/raw/photos/
+
+# Generated poster outputs (rebuild with poster/make_figures.py and poster/make_poster*.py)
+poster/figures/
+poster/poster_images/
+poster/*.pptx
+poster/*.zip
+poster/*.png
