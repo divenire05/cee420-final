@@ -1,0 +1,62 @@
+{
+  "features": [
+    "hour",
+    "dow",
+    "is_weekend",
+    "term_week",
+    "temp_mean_c",
+    "rain",
+    "precip_mm",
+    "area_bikes",
+    "area_rowers",
+    "area_turf",
+    "area_pavilion",
+    "area_squat_racks",
+    "area_dumbbells",
+    "phase_pre_term",
+    "phase_term",
+    "phase_midterms",
+    "phase_break",
+    "phase_thanksgiving",
+    "phase_reading_period",
+    "phase_finals",
+    "phase_winter_break",
+    "phase_wintersession",
+    "phase_reunions_commencement",
+    "phase_summer"
+  ],
+  "areas": [
+    "bikes",
+    "rowers",
+    "turf",
+    "pavilion",
+    "squat_racks",
+    "dumbbells"
+  ],
+  "phases": [
+    "pre_term",
+    "term",
+    "midterms",
+    "break",
+    "thanksgiving",
+    "reading_period",
+    "finals",
+    "winter_break",
+    "wintersession",
+    "reunions_commencement",
+    "summer"
+  ],
+  "quantiles": [
+    0.1,
+    0.5,
+    0.9
+  ],
+  "levels": {
+    "quiet": 0.3,
+    "moderate": 0.6,
+    "busy": 0.9,
+    "packed": Infinity
+  },
+  "trained_on": "2025-09-01 .. 2026-12-01 (synthetic)",
+  "test_cover_80": 0.88
+}

@@ -1,0 +1,14 @@
+[project]
+name = "heatcheck"
+version = "0.1.0"
+description = "Dillon Pulse: thermal people counter + gym busyness forecaster (CEE420)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "opencv-python-headless>=5.1.0.95",
+    "pandas>=3.1.2",
+    "scikit-learn>=1.9.1",
+    "xgboost>=3.4.1",
+]
