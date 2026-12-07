@@ -577,7 +577,7 @@ footer .wrap { display: grid; gap: 8px; }
     const s = Math.min(state.slot, rows.length - 1);
     const hour = rows[s][0];
     timeOut.textContent = fmtHour(hour);
-    document.getElementById("ex-now-title").textContent = `At ${fmtHour(hour)}`;
+    document.getElementById("ex-now-title").textContent = `At ${fmtHour(hour)}, busiest first`;
     document.getElementById("ex-area-name").textContent = NAMES[state.area];
     const yMax = Math.max(cap * 1.15, ...rows.map(r => r[3])) * 1.08;
     const step = yMax > 30 ? 10 : yMax > 12 ? 5 : 2;
@@ -595,7 +595,8 @@ footer .wrap { display: grid; gap: 8px; }
     });
     const list = document.getElementById("ex-now");
     list.innerHTML = "";
-    Object.keys(DATA.areas).forEach(a => {
+    const share = a => DATA.days[state.day].areas[a][s][1] / DATA.areas[a].capacity;
+    Object.keys(DATA.areas).sort((p, q) => share(q) - share(p)).forEach(a => {   // busiest first
       const r = DATA.days[state.day].areas[a][s], meta = DATA.areas[a], lv = levelOf(r[1], meta.capacity);
       const li = document.createElement("li");
       if (a === state.area) li.className = "sel";
